@@ -2,7 +2,7 @@
 
 A one-line band above the Claude Code prompt that shows how much context, 5-hour limit and weekly limit you have used, plus what the session has cost. A small dancer at the end of the band dances while Claude works, then hums, dozes and falls asleep.
 
-![version](https://img.shields.io/badge/version-0.2.1-blue) ![license](https://img.shields.io/badge/license-MIT-lightgrey)
+![version](https://img.shields.io/badge/version-0.3.0-blue) ![license](https://img.shields.io/badge/license-MIT-lightgrey)
 
 ```text
  Context ▰▰▰▰▰▰▱▱▱▱ 62%  124k/200k  │  5h ▰▰▱▱▱▱▱▱▱▱ 23%  resets 15:40  │  7d ▰▱▱▱▱▱▱▱▱▱ 9%  │  ฿1.42
@@ -49,9 +49,10 @@ A small figure at the end of the band moves with what the session is doing:
 
 While working it takes the colour of the fullest meter; at rest it is dim, so it never reads as an alert. A new prompt wakes it, `/clear` puts it to sleep, and a turn you interrupt counts as finished. Once it is asleep nothing redraws, so a quiet session costs nothing. It shows from about 112 columns, or from about 64 on the `waiting for first reply` line, and never in non-interactive runs (`claude -p`, the SDK).
 
-Two options in the plugin's settings:
+Three options in the plugin's settings:
 
 - **Dancer**: `always` (default), `working` (only while Claude works) or `off`.
+- **UTC offset**: reset times in a fixed offset such as `7` for UTC+7, for a server whose clock is UTC. Empty (default) uses the machine's local time.
 - **ASCII dancer**: draws it with `~ * o > <` instead of `♪ ♫ • °`. Turn it on if the band looks misaligned; some East Asian terminals draw those symbols double width.
 
 It adapts to what it has and how wide the terminal is:

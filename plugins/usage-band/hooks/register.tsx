@@ -120,12 +120,16 @@ const startWork = async ($: any) => {
 const tokensFor = (count: number) =>
   count >= 1_000_000 ? `${(count / 1_000_000).toFixed(1)}M` : `${Math.round(count / 1000)}k`
 
-const clockFor = (iso?: string) => {
+// `offsetHours` undefined: the machine's local time. A number: that fixed UTC offset
+// (for a server set to UTC while the person is elsewhere).
+const clockFor = (iso: string | undefined, offsetHours?: number) => {
   if (iso === undefined) return undefined
   const at = new Date(iso)
   if (Number.isNaN(at.getTime())) return undefined
   const pad = (n: number) => String(n).padStart(2, '0')
-  return `${pad(at.getHours())}:${pad(at.getMinutes())}`
+  if (offsetHours === undefined) return `${pad(at.getHours())}:${pad(at.getMinutes())}`
+  const shifted = new Date(at.getTime() + offsetHours * 3_600_000)
+  return `${pad(shifted.getUTCHours())}:${pad(shifted.getUTCMinutes())}`
 }
 
 const labelFor = (kind: string) =>
@@ -146,6 +150,9 @@ export const register: Register = (on, options) => {
   // `dancer` is 'always' (default), 'working' or 'off'; a stored `false` reads as off.
   const mode = config?.dancer === 'off' || config?.dancer === false ? 'off' : config?.dancer === 'working' ? 'working' : 'always'
   const isAscii = config?.ascii === true
+  // `utcOffset` is hours from UTC such as "7" or "-3.5"; empty or invalid keeps local time.
+  const parsedOffset = Number.parseFloat(String(config?.utcOffset ?? ''))
+  const offsetHours = Number.isFinite(parsedOffset) && Math.abs(parsedOffset) <= 14 ? parsedOffset : undefined
   // Headless runs (`claude -p`, the SDK) have no prompt to dance above: no timers there.
   let isLive = false
 
@@ -252,7 +259,7 @@ export const register: Register = (on, options) => {
     const parts = [meter('Context', percent, tokens)]
 
     for (const limit of current.limits) {
-      const resets = clockFor(limit.resetsAt)
+      const resets = clockFor(limit.resetsAt, offsetHours)
       const isOver = limit.percentUsed >= 100
       const note = isOver
         ? resets === undefined ? 'limit reached' : `limit reached, resets ${resets}`

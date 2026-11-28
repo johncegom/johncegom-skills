@@ -1,6 +1,6 @@
 {
   "name": "usage-band",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Claude Code mod: a one-line band above the prompt showing context, 5-hour and 7-day usage, and session cost, with a small dancer that dances while Claude works, then dozes off. Runs code inside Claude Code; Claude Code only; needs 2.1.287 or later.",
   "author": { "name": "Minh Duong" },
   "types": "./types/index.d.ts",
@@ -11,6 +11,12 @@
       "description": "A small figure at the end of the band. always: dances while Claude works, hums for a minute after, dozes for four more, then sleeps and stops redrawing. working: only while Claude works. off: none. Default: always.",
       "default": "always",
       "options": ["always", "working", "off"]
+    },
+    "utcOffset": {
+      "type": "string",
+      "title": "UTC offset in hours (default: machine's local time)",
+      "description": "Show reset times at this fixed offset from UTC, such as 7 for UTC+7. Use it when the machine's clock is set to UTC (a VPS) but you are elsewhere. Leave empty to use the machine's local time.",
+      "default": ""
     },
     "ascii": {
       "type": "boolean",

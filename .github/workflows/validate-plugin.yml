@@ -99,6 +99,7 @@ jobs:
           python3 -m unittest discover -s tests/youtube-video-critic -p "test_*.py"
           python3 -m unittest discover -s tests/lecture-to-concept-cards -p "test_*.py"
           python3 -m unittest discover -s tests/bootstrap-way-of-working -p "test_*.py"
+          python3 -m unittest discover -s tests/usage-band -p "test_*.py"
 
       - name: Check SKILL.md frontmatter (Agent Skills spec) and body length (under 500 lines)
         run: |

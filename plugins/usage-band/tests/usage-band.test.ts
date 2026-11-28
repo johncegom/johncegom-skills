@@ -77,15 +77,16 @@ describe("usage-band", () => {
     await ui.unmount();
   });
 
-  test("utcOffset shows reset times at that offset", { options: { utcOffset: "7" } }, async ($, on) => {
+  test("a chosen zone shows reset times in its own time", { options: { utcOffset: "Asia/Bangkok" } }, async ($, on) => {
     const ui = await mountBand($, on, 120);
     await measure($, usage(10, [{ kind: "five_hour", percentUsed: 23, resetsAt: "2026-10-03T08:40:00Z" }]));
     expect(await ui.find({ type: "Text", text: /resets 15:40/ })).toBeDefined();
     await ui.unmount();
   });
 
-  // The `utcOffset` setting takes a fixed number of hours ("7") or a time zone name
-  // ("America/New_York"). A name follows daylight saving; a number never moves.
+  // The `utcOffset` setting is a pick-list: `local` (this machine's clock) or one of the zone
+  // names in the manifest. A zone name follows daylight saving. A stored value that is not in
+  // the list counts as unset, which reads as `local`.
   const resetAt = async ($: any, on: any, iso: string) => {
     const ui = await mountBand($, on, 120);
     await measure($, usage(10, [{ kind: "five_hour", percentUsed: 23, resetsAt: iso }]));
@@ -142,33 +143,34 @@ describe("usage-band", () => {
     await ui.unmount();
   });
 
-  test("a negative half-hour number is a fixed offset", { options: { utcOffset: "-3.5" } }, async ($, on) => {
-    const ui = await resetAt($, on, "2026-10-03T08:40:00Z");
-    expect(await ui.find({ type: "Text", text: /resets 05:10/ })).toBeDefined();
-    await ui.unmount();
-  });
-
-  test("spaces around the setting are ignored", { options: { utcOffset: "  Asia/Tokyo  " } }, async ($, on) => {
-    const ui = await resetAt($, on, "2026-10-03T08:40:00Z");
-    expect(await ui.find({ type: "Text", text: /resets 17:40/ })).toBeDefined();
-    await ui.unmount();
-  });
-
-  test("an unknown zone name keeps local time", { options: { utcOffset: "Not/AZone" } }, async ($, on) => {
+  test("local means this machine's clock", { options: { utcOffset: "local" } }, async ($, on) => {
     const iso = "2026-10-03T08:40:00Z";
     const ui = await resetAt($, on, iso);
     expect(await ui.find({ type: "Text", text: new RegExp(`resets ${localClock(iso)}`) })).toBeDefined();
     await ui.unmount();
   });
 
-  test("a number outside 14 hours keeps local time", { options: { utcOffset: "15" } }, async ($, on) => {
+  test("with nothing stored the default is local", async ($, on) => {
     const iso = "2026-10-03T08:40:00Z";
     const ui = await resetAt($, on, iso);
     expect(await ui.find({ type: "Text", text: new RegExp(`resets ${localClock(iso)}`) })).toBeDefined();
     await ui.unmount();
   });
 
-  test("text after a number is not a number, so local time is kept", { options: { utcOffset: "7abc" } }, async ($, on) => {
+  // Etc zones are written with the sign flipped: Etc/GMT-7 is seven hours AHEAD of UTC, all year.
+  test("a fixed-offset zone from the list never moves: Etc/GMT-7 in winter", { options: { utcOffset: "Etc/GMT-7" } }, async ($, on) => {
+    const ui = await resetAt($, on, "2026-01-15T08:40:00Z");
+    expect(await ui.find({ type: "Text", text: /resets 15:40/ })).toBeDefined();
+    await ui.unmount();
+  });
+
+  test("a fixed-offset zone from the list never moves: Etc/GMT-7 in summer", { options: { utcOffset: "Etc/GMT-7" } }, async ($, on) => {
+    const ui = await resetAt($, on, "2026-07-15T08:40:00Z");
+    expect(await ui.find({ type: "Text", text: /resets 15:40/ })).toBeDefined();
+    await ui.unmount();
+  });
+
+  test("a value outside the list is unset, so local time is kept", { options: { utcOffset: "Not/AZone" } }, async ($, on) => {
     const iso = "2026-10-03T08:40:00Z";
     const ui = await resetAt($, on, iso);
     expect(await ui.find({ type: "Text", text: new RegExp(`resets ${localClock(iso)}`) })).toBeDefined();
@@ -645,11 +647,12 @@ describe("usage-band time zone picker", () => {
     await ui.unmount();
   });
 
-  test("a button clears the setting back to this machine's local time", async ($, on) => {
+  test("a button sets the setting back to local, the list's word for this machine's clock", async ($, on) => {
     const seen = engine(on);
     const ui = await mountZone($);
     await ui.press({ key: "local" });
-    expect(seen.set).toEqual([{ key: "usage-band.utcOffset", value: "" }]);
+    expect(seen.set).toEqual([{ key: "usage-band.utcOffset", value: "local" }]);
+    expect(seen.toasts.some(t => /local time/.test(t))).toBe(true);
     expect(seen.closed).toContain("zone");
     await ui.unmount();
   });

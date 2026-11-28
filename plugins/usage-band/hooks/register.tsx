@@ -437,9 +437,14 @@ export const register: Register = (on, options) => {
         )}
         {query.trim() !== '' && matches.length === 0 && <Text dimColor>{`No time zone matches "${query.trim()}".`}</Text>}
         {matches.slice(0, room).map(zone => (
-          <Button key={zone.name} plain onPress={() => chooseZone($, zone.name)}>
-            {zone.name} <Text dimColor>{`${zoneClock(zone.name)?.(now) ?? ''}  ${zone.long}`}</Text>
-          </Button>
+          // One plain `label`: a Button with a string and a Text child needs a newer Claude Code
+          // than the 2.1.287 this mod supports.
+          <Button
+            key={zone.name}
+            plain
+            label={`${zone.name}  ${zoneClock(zone.name)?.(now) ?? ''}  ${zone.long}`}
+            onPress={() => chooseZone($, zone.name)}
+          />
         ))}
         {matches.length > room && <Text dimColor>{`${matches.length - room} more: keep typing to narrow it down.`}</Text>}
         <Button key="local" plain onPress={() => chooseZone($, '')}>

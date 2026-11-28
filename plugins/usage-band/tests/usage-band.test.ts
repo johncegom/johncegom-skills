@@ -567,7 +567,23 @@ describe("usage-band time zone picker", () => {
     const ui = await mountZone($);
     await type(ui, "tokyo");
     const after = tokyoNow();
-    expect(await ui.find({ type: "Text", text: new RegExp(`(${before}|${after}) {2}Japan Standard Time`) })).toBeDefined();
+    // The words are the Button's own `label`, a plain string, which every Claude Code the mod
+    // supports draws (a Button with a string and a Text child needs a newer one).
+    const row = await ui.find({ type: "Button", key: "Asia/Tokyo" });
+    expect(String(row?.props.label)).toMatch(new RegExp(`^Asia/Tokyo {2}(${before}|${after}) {2}Japan Standard Time$`));
+    await ui.unmount();
+  });
+
+  test("every result button is a plain labelled string, so the oldest supported Claude Code can draw it", async ($, on) => {
+    engine(on);
+    const ui = await mountZone($);
+    await type(ui, "a");
+    const results = (await ui.findAll({ type: "Button" })).filter((b: any) => b.key && b.key.includes("/"));
+    expect(results.length).toBeGreaterThan(0);
+    for (const button of results) {
+      expect(typeof button.props.label).toBe("string");
+      expect(button.children.every((child: unknown) => typeof child === "string")).toBe(true);
+    }
     await ui.unmount();
   });
 

@@ -4,6 +4,8 @@ Append-only record of Execute / Advise / Grade / Dream activity. Add each row at
 
 ## Advise calls
 
+Changed: `yes` if the answer changed the plan or where the work lives. If it only added a constraint, write `no` and put the addition in Taken. Rows dated before 2026-10-03 may show `—` (not recorded) and are not backfilled.
+
 | Date | Branch | Question | Prior leaning | Answer | Taken | Tool | Requested | Reported | Status | Changed |
 |---|---|---|---|---|---|---|---|---|---|---|
 | 2026-09-18 | main | How should bootstrap-eagd-pattern handle multiple vendors' agent harnesses in one repo? | Vendor-neutral protocol + per-harness binding table in one anchor doc, with same-session fallback | Fable 5.1: leaning right on spawn/model axis but wrong on framing (five sub-problems, not one); a table in CLAUDE.md is invisible to other vendors. Prefer shared protocol in AGENTS.md + one-line binding per vendor file, inventory-not-find in Step 1, `harness`/`mechanism` log fields; skip script-shelling-out | Partly: shared protocol in AGENTS.md and the fallback + log fields kept; per-vendor files dropped once round 2 fixed AGENTS.md as the shared file | Agent | fable | — | answered | — |

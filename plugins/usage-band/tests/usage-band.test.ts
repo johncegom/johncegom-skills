@@ -76,6 +76,13 @@ describe("usage-band", () => {
     await ui.unmount();
   });
 
+  test("utcOffset shows reset times at that offset", { options: { utcOffset: "7" } }, async ($, on) => {
+    const ui = await mountBand($, on, 120);
+    await measure($, usage(10, [{ kind: "five_hour", percentUsed: 23, resetsAt: "2026-10-03T08:40:00Z" }]));
+    expect(await ui.find({ type: "Text", text: /resets 15:40/ })).toBeDefined();
+    await ui.unmount();
+  });
+
   test("the cost wears the Belly sign, or B with the ascii option", { options: { ascii: true } }, async ($, on) => {
     const ui = await mountBand($, on, 120);
     await measure($, usage(40, [], 2.99));

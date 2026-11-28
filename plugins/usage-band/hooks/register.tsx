@@ -120,16 +120,37 @@ const startWork = async ($: any) => {
 const tokensFor = (count: number) =>
   count >= 1_000_000 ? `${(count / 1_000_000).toFixed(1)}M` : `${Math.round(count / 1000)}k`
 
-// `offsetHours` undefined: the machine's local time. A number: that fixed UTC offset
-// (for a server set to UTC while the person is elsewhere).
-const clockFor = (iso: string | undefined, offsetHours?: number) => {
+const pad = (n: number) => String(n).padStart(2, '0')
+
+// Reads the `utcOffset` setting. A number is hours from UTC ("7", "-3.5") and never moves.
+// Anything else is tried as a time zone name ("America/New_York"), which follows daylight
+// saving. Returns a function that writes a time as HH:MM in that zone, or undefined to keep
+// the machine's local time (empty, a number beyond 14 hours, or a name the runtime rejects).
+const zoneClock = (setting: unknown): ((at: Date) => string) | undefined => {
+  const text = String(setting ?? '').trim()
+  if (text === '') return undefined
+  const hours = Number(text)
+  if (Number.isFinite(hours)) {
+    if (Math.abs(hours) > 14) return undefined
+    return (at) => {
+      const shifted = new Date(at.getTime() + hours * 3_600_000)
+      return `${pad(shifted.getUTCHours())}:${pad(shifted.getUTCMinutes())}`
+    }
+  }
+  try {
+    const clock = new Intl.DateTimeFormat('en-GB', { timeZone: text, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+    return (at) => clock.format(at)
+  } catch {
+    return undefined
+  }
+}
+
+// `zone` undefined: the machine's local time (what a server set to UTC shows when you are elsewhere).
+const clockFor = (iso: string | undefined, zone?: (at: Date) => string) => {
   if (iso === undefined) return undefined
   const at = new Date(iso)
   if (Number.isNaN(at.getTime())) return undefined
-  const pad = (n: number) => String(n).padStart(2, '0')
-  if (offsetHours === undefined) return `${pad(at.getHours())}:${pad(at.getMinutes())}`
-  const shifted = new Date(at.getTime() + offsetHours * 3_600_000)
-  return `${pad(shifted.getUTCHours())}:${pad(shifted.getUTCMinutes())}`
+  return zone === undefined ? `${pad(at.getHours())}:${pad(at.getMinutes())}` : zone(at)
 }
 
 const labelFor = (kind: string) =>
@@ -150,9 +171,8 @@ export const register: Register = (on, options) => {
   // `dancer` is 'always' (default), 'working' or 'off'; a stored `false` reads as off.
   const mode = config?.dancer === 'off' || config?.dancer === false ? 'off' : config?.dancer === 'working' ? 'working' : 'always'
   const isAscii = config?.ascii === true
-  // `utcOffset` is hours from UTC such as "7" or "-3.5"; empty or invalid keeps local time.
-  const parsedOffset = Number.parseFloat(String(config?.utcOffset ?? ''))
-  const offsetHours = Number.isFinite(parsedOffset) && Math.abs(parsedOffset) <= 14 ? parsedOffset : undefined
+  // `utcOffset`: hours from UTC ("7", "-3.5") or a time zone name ("America/New_York"); empty or invalid keeps local time.
+  const zone = zoneClock(config?.utcOffset)
   // Headless runs (`claude -p`, the SDK) have no prompt to dance above: no timers there.
   let isLive = false
 
@@ -259,7 +279,7 @@ export const register: Register = (on, options) => {
     const parts = [meter('Context', percent, tokens)]
 
     for (const limit of current.limits) {
-      const resets = clockFor(limit.resetsAt, offsetHours)
+      const resets = clockFor(limit.resetsAt, zone)
       const isOver = limit.percentUsed >= 100
       const note = isOver
         ? resets === undefined ? 'limit reached' : `limit reached, resets ${resets}`

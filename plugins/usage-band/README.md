@@ -2,7 +2,7 @@
 
 A one-line band above the Claude Code prompt that shows how much context, 5-hour limit and weekly limit you have used, plus what the session has cost. A small dancer at the end of the band dances while Claude works, then hums, dozes and falls asleep.
 
-![version](https://img.shields.io/badge/version-0.3.0-blue) ![license](https://img.shields.io/badge/license-MIT-lightgrey)
+![version](https://img.shields.io/badge/version-0.4.0-blue) ![license](https://img.shields.io/badge/license-MIT-lightgrey)
 
 ```text
  Context ▰▰▰▰▰▰▱▱▱▱ 62%  124k/200k  │  5h ▰▰▱▱▱▱▱▱▱▱ 23%  resets 15:40  │  7d ▰▱▱▱▱▱▱▱▱▱ 9%  │  ฿1.42
@@ -52,7 +52,7 @@ While working it takes the colour of the fullest meter; at rest it is dim, so it
 Three options in the plugin's settings:
 
 - **Dancer**: `always` (default), `working` (only while Claude works) or `off`.
-- **UTC offset**: reset times in a fixed offset such as `7` for UTC+7, for a server whose clock is UTC. Empty (default) uses the machine's local time.
+- **Time zone or UTC offset**: shows reset times in another zone, for a server whose clock is UTC. Type a name such as `America/New_York` or `Asia/Ho_Chi_Minh` to follow daylight saving, or a number of hours such as `7` for a fixed UTC+7 that never changes. Empty (default) uses the machine's local time, and so does a value that is not a known zone name or a number within 14 hours.
 - **ASCII dancer**: draws it with `~ * o > <` instead of `♪ ♫ • °`. Turn it on if the band looks misaligned; some East Asian terminals draw those symbols double width.
 
 It adapts to what it has and how wide the terminal is:

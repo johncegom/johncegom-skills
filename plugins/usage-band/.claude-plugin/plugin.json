@@ -1,6 +1,6 @@
 {
   "name": "usage-band",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Claude Code mod: a one-line band above the prompt showing context, 5-hour and 7-day usage, and session cost, with a small dancer that dances while Claude works, then dozes off. Runs code inside Claude Code; Claude Code only; needs 2.1.287 or later.",
   "author": { "name": "Minh Duong" },
   "types": "./types/index.d.ts",
@@ -14,8 +14,8 @@
     },
     "utcOffset": {
       "type": "string",
-      "title": "UTC offset in hours (default: machine's local time)",
-      "description": "Show reset times at this fixed offset from UTC, such as 7 for UTC+7. Use it when the machine's clock is set to UTC (a VPS) but you are elsewhere. Leave empty to use the machine's local time.",
+      "title": "Time zone or UTC offset (default: local time of this machine)",
+      "description": "Show reset times in this time zone. Use a name such as America/New_York or Asia/Ho_Chi_Minh to follow daylight saving, or a number of hours from UTC such as 7, which never changes. Use it when the clock of this machine is set to UTC (a VPS) but you are elsewhere. Leave empty for the local time of this machine.",
       "default": ""
     },
     "ascii": {

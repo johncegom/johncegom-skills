@@ -83,6 +83,97 @@ describe("usage-band", () => {
     await ui.unmount();
   });
 
+  // The `utcOffset` setting takes a fixed number of hours ("7") or a time zone name
+  // ("America/New_York"). A name follows daylight saving; a number never moves.
+  const resetAt = async ($: any, on: any, iso: string) => {
+    const ui = await mountBand($, on, 120);
+    await measure($, usage(10, [{ kind: "five_hour", percentUsed: 23, resetsAt: iso }]));
+    return ui;
+  };
+  // What the runtime's own clock shows for `iso`, the same way the band reads it. The test
+  // runtime always runs in UTC, whatever the shell's TZ says, so the "keeps local time" tests
+  // below compare against UTC and cannot tell local time from UTC.
+  const localClock = (iso: string) => {
+    const at = new Date(iso);
+    const pad = (n: number) => String(n).padStart(2, "0");
+    return `${pad(at.getHours())}:${pad(at.getMinutes())}`;
+  };
+
+  test("a zone name follows daylight saving: New York in winter", { options: { utcOffset: "America/New_York" } }, async ($, on) => {
+    const ui = await resetAt($, on, "2026-01-15T15:00:00Z");
+    expect(await ui.find({ type: "Text", text: /resets 10:00/ })).toBeDefined();
+    await ui.unmount();
+  });
+
+  test("a zone name follows daylight saving: New York in summer", { options: { utcOffset: "America/New_York" } }, async ($, on) => {
+    const ui = await resetAt($, on, "2026-07-15T15:00:00Z");
+    expect(await ui.find({ type: "Text", text: /resets 11:00/ })).toBeDefined();
+    await ui.unmount();
+  });
+
+  test("the minute before clocks spring forward is still winter time", { options: { utcOffset: "America/New_York" } }, async ($, on) => {
+    const ui = await resetAt($, on, "2026-03-08T06:59:00Z");
+    expect(await ui.find({ type: "Text", text: /resets 01:59/ })).toBeDefined();
+    await ui.unmount();
+  });
+
+  test("the minute clocks spring forward is already summer time", { options: { utcOffset: "America/New_York" } }, async ($, on) => {
+    const ui = await resetAt($, on, "2026-03-08T07:00:00Z");
+    expect(await ui.find({ type: "Text", text: /resets 03:00/ })).toBeDefined();
+    await ui.unmount();
+  });
+
+  test("a southern zone follows its own daylight saving: Sydney in January", { options: { utcOffset: "Australia/Sydney" } }, async ($, on) => {
+    const ui = await resetAt($, on, "2026-01-15T15:00:00Z");
+    expect(await ui.find({ type: "Text", text: /resets 02:00/ })).toBeDefined();
+    await ui.unmount();
+  });
+
+  test("midnight reads 00:30, not 24:30: London in summer", { options: { utcOffset: "Europe/London" } }, async ($, on) => {
+    const ui = await resetAt($, on, "2026-07-15T23:30:00Z");
+    expect(await ui.find({ type: "Text", text: /resets 00:30/ })).toBeDefined();
+    await ui.unmount();
+  });
+
+  test("a half-hour zone keeps its minutes: Kolkata", { options: { utcOffset: "Asia/Kolkata" } }, async ($, on) => {
+    const ui = await resetAt($, on, "2026-01-15T15:00:00Z");
+    expect(await ui.find({ type: "Text", text: /resets 20:30/ })).toBeDefined();
+    await ui.unmount();
+  });
+
+  test("a negative half-hour number is a fixed offset", { options: { utcOffset: "-3.5" } }, async ($, on) => {
+    const ui = await resetAt($, on, "2026-10-03T08:40:00Z");
+    expect(await ui.find({ type: "Text", text: /resets 05:10/ })).toBeDefined();
+    await ui.unmount();
+  });
+
+  test("spaces around the setting are ignored", { options: { utcOffset: "  Asia/Tokyo  " } }, async ($, on) => {
+    const ui = await resetAt($, on, "2026-10-03T08:40:00Z");
+    expect(await ui.find({ type: "Text", text: /resets 17:40/ })).toBeDefined();
+    await ui.unmount();
+  });
+
+  test("an unknown zone name keeps local time", { options: { utcOffset: "Not/AZone" } }, async ($, on) => {
+    const iso = "2026-10-03T08:40:00Z";
+    const ui = await resetAt($, on, iso);
+    expect(await ui.find({ type: "Text", text: new RegExp(`resets ${localClock(iso)}`) })).toBeDefined();
+    await ui.unmount();
+  });
+
+  test("a number outside 14 hours keeps local time", { options: { utcOffset: "15" } }, async ($, on) => {
+    const iso = "2026-10-03T08:40:00Z";
+    const ui = await resetAt($, on, iso);
+    expect(await ui.find({ type: "Text", text: new RegExp(`resets ${localClock(iso)}`) })).toBeDefined();
+    await ui.unmount();
+  });
+
+  test("text after a number is not a number, so local time is kept", { options: { utcOffset: "7abc" } }, async ($, on) => {
+    const iso = "2026-10-03T08:40:00Z";
+    const ui = await resetAt($, on, iso);
+    expect(await ui.find({ type: "Text", text: new RegExp(`resets ${localClock(iso)}`) })).toBeDefined();
+    await ui.unmount();
+  });
+
   test("the cost wears the Belly sign, or B with the ascii option", { options: { ascii: true } }, async ($, on) => {
     const ui = await mountBand($, on, 120);
     await measure($, usage(40, [], 2.99));

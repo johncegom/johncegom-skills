@@ -17,7 +17,7 @@ tests/
 ```
 
 Each skill gets its own directory, named to match its folder under `plugins/<plugin-name>/skills/`. Only
-`youtube-video-critic`, `bootstrap-eagd-pattern` and `crypto-project-analysis` have cases today; add a sibling directory (`tests/<skill-name>/`) the
+`youtube-video-critic`, `bootstrap-eagd-pattern`, `bootstrap-way-of-working` and `crypto-project-analysis` have cases today; add a sibling directory (`tests/<skill-name>/`) the
 first time another skill gets this kind of scrutiny — don't pre-create empty ones.
 
 A skill that ships a script under `scripts/` also gets executable tests here, since a script, unlike
@@ -31,6 +31,12 @@ python -m unittest discover -s tests/youtube-video-critic -p "test_*.py" -v
 
 Fuzz tests there are seeded (`LEDGER_FUZZ_SEED`, `LEDGER_FUZZ_ROUNDS` change the seed and length) so a
 failure reproduces.
+
+`bootstrap-way-of-working` ships `scripts/process_health.py`, which an installed project runs at the end
+of every Nth task. `tests/bootstrap-way-of-working/test_process_health.py` runs that file against
+throwaway git repos: golden histories plus seeded random ones checked against an independent oracle
+(`PH_FUZZ_SEED`, `PH_FUZZ_ROUNDS`; `PH_SCRIPT` points it at another copy, for mutation checks). It
+needs `git` and Python 3 only.
 
 Mods are different: their executable `*.test.ts` tests live inside the mod's own plugin folder
 (`plugins/<mod-name>/tests/`), because `claude plugin test` loads the plugin from the folder it is

@@ -116,7 +116,14 @@ One top-level doc (often the project's existing `CLAUDE.md`/`AGENTS.md`/
 `CONTRIBUTING.md` — extend it rather than creating a competing file) that
 states which of the artifacts below exist, where they live, and the
 project's build/test/lint commands. This is the thing a new session or
-contributor reads first; everything else is reached from here.
+contributor reads first; everything else is reached from here. From Tier 1
+up, also give it the "Process health" block from `references/templates.md`,
+keeping only the lines and flag rules for the artifacts this tier installs
+(interval N, the command to run, the flag rules, "first review after task
+N"), so a later session that doesn't have this skill can still run the
+check. Also copy `scripts/process_health.py` from this skill into the
+project (e.g. `scripts/process_health.py`; it needs Python 3 and git) and
+name that path in the block. Tier 0 gets none.
 
 ### Task-approval gate + ledger/detail-doc split (Tier 2+)
 
@@ -258,17 +265,33 @@ This skill warns that process is "much easier to add than to strip out
 once it's calcified into habit" — which means it owes an actual answer for
 when stripping it out is the right call, not just a warning that it's
 hard. Watch for these signs that an installed artifact has become dead
-weight rather than a safeguard:
+weight rather than a safeguard. Don't judge by feel: at the end of every
+Nth completed task (default N=5), and whenever Step 1's triggers fire, run
+the project's copy of `process_health.py`; `references/process-health.md`
+explains how to read the output. It counts new log entries, fix commits and gate timing over the last
+N tasks and compares them with the last review's block in the anchor doc.
 
-- A log (bug, decision, or retro) hasn't been touched across several
-  recent tasks even though tasks of the kind it should catch clearly
-  happened — that's the "looks authoritative while being stale" failure
+- A log (bug, decision, or retro) is dormant: no new entries across the
+  last N tasks. That's the "looks authoritative while being stale" failure
   the skill exists to avoid, now happening to the skill's own artifacts.
-- The task-approval gate is being filled out as a formality after the
-  fact rather than before starting work — the gate has stopped gating
-  anything.
+  Dormant alone proves nothing, since a quiet bug log can just mean no
+  bugs. For the bug log, compare entries that carry a real Root cause
+  (`unknown` counts, placeholders don't) with `fix` commits in the same
+  window: fixes with no complete entries means bugs are being fixed
+  unlogged. The decision and retro logs have no reliable proxy, so report
+  the count and ask.
+- The task-approval gate is a formality: in two or more of the last N
+  tasks the plan was committed together with, or after, the work — the
+  gate has stopped gating anything. If the project has no merge commits
+  at all, say the signal may only reflect squash-merging when you ask.
 - The team shrank back to solo, or the project's stakes genuinely
   dropped, and question 4's answer changed for the better.
+
+A flag is a question for the owner, never a verdict: show the counts and
+ask. With fewer than N tasks of history, flag nothing: record how many
+tasks exist and "first review after task N", since there is no baseline
+yet. Overwrite the anchor doc's "Process health" block rather
+than appending, and tell the owner what changed since the last one.
 
 When you notice one of these, don't just quietly stop maintaining the
 artifact (that recreates the stale-but-authoritative problem) and don't
@@ -287,13 +310,14 @@ recommend the specific artifact to retire, and if they agree:
    docs that link to a bug/decision entry) — don't rewrite history to
    scrub them, just stop writing new ones.
 
-## Step 5: After a re-calibration or decommission pass, report again
+## Step 5: After a process-health review, re-calibration or decommission pass, report again
 
-Step 4's re-calibration and decommission flow ends the same way Step 3 did at
-first install: don't just update the anchor doc and move on silently. Tell
-the user, in a short summary, what changed and why this time — which tier
+Step 4's review, re-calibration and decommission flow ends the same way Step 3
+did at first install: don't just update the anchor doc and move on silently.
+Tell the user, in a short summary, what changed and why this time — which tier
 the project is on now, which artifacts were retired or newly added, and
-what stayed the same. The same reasoning from Step 3 applies here: an
+what stayed the same. A routine review that retires nothing still reports
+its counts and what moved since the last block. The same reasoning from Step 3 applies here: an
 unstated change looks like drift or an oversight, a stated one looks like a
 decision the project deliberately made. This report is specific to whatever
 prompted the re-calibration (see Step 1's triggers) or decommission (see

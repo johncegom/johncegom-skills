@@ -76,6 +76,7 @@ def call(fn, **kw):
     """Run a cmd_* function in-process; return (exit code, stdout)."""
     out, err = StringIO(), StringIO()
     code = 0
+    kw.setdefault("status_lang", ledger.DEFAULT_STATUS_LANG)
     with redirect_stdout(out), redirect_stderr(err):
         try:
             fn(Namespace(**kw))
@@ -435,6 +436,161 @@ class CommandLine(TempLedger):
         code, out, err = run("--ledger", str(self.path), "check", "dQw4w9WgXcQ")
         self.assertEqual((code, err), (0, ""))
         self.assertIn("Tiêu đề 日本語 🙂", out)
+
+
+GOOD_ROW = "| 2026-11-01 | Fine | https://youtu.be/dQw4w9WgXcQ | C | 3:33 | Skim it | 5/10 | | R |\n"
+# Two stray pipes at the start give 11 cells (the shape of the real incident); adding
+# one more at the end gives 12. The header takes lines 1-4, so these rows land on L6, L7.
+BAD_START = "||| 2026-11-02 | Bad | https://youtu.be/aaaaaaaaaaa | C | 4:00 | Skim it | 5/10 | | R |\n"
+BAD_BOTH = "||| 2026-11-03 | Bad | https://youtu.be/bbbbbbbbbbb | C | 4:00 | Skim it | 5/10 | | R ||\n"
+
+
+class Lint(TempLedger):
+    def write(self, *rows):
+        self.path.write_text(ledger.HEADER + "".join(rows), encoding="utf-8", newline="\n")
+
+    def test_clean_ledger_exits_0(self):
+        self.write(GOOD_ROW)
+        code, out = call(ledger.cmd_lint, ledger=self.path)
+        self.assertEqual(code, 0)
+        self.assertIn("0 malformed row(s)", out)
+
+    def test_malformed_rows_are_reported_by_line_and_exit_1(self):
+        self.write(GOOD_ROW, BAD_START, BAD_BOTH)
+        code, out = call(ledger.cmd_lint, ledger=self.path)
+        self.assertEqual(code, 1)
+        self.assertIn("L6: 11 columns", out)
+        self.assertIn("L7: 12 columns", out)
+        self.assertIn("2 malformed row(s)", out)
+
+    def test_read_rows_hides_what_lint_finds(self):
+        self.write(GOOD_ROW, BAD_START)
+        self.assertEqual(len(all_rows(self.path)), 1)  # check/add never see the bad row
+        self.assertEqual(call(ledger.cmd_lint, ledger=self.path)[0], 1)
+
+    def test_cli_accepts_ledger_after_the_subcommand(self):
+        self.write(GOOD_ROW, BAD_START)
+        code, out, _ = run("lint", "--ledger", str(self.path))
+        self.assertEqual(code, 1)
+        self.assertIn("L6: 11 columns", out)
+        self.write(GOOD_ROW)
+        self.assertEqual(run("lint", "--ledger", str(self.path))[0], 0)
+
+    def test_escaped_pipe_in_a_cell_is_not_a_column_break(self):
+        self.write(GOOD_ROW.replace("| Fine |", "| a \\| b |"))
+        self.assertEqual(call(ledger.cmd_lint, ledger=self.path)[0], 0)
+
+
+class StatusLang(TempLedger):
+    VID = "dQw4w9WgXcQ"
+
+    def status(self, value, lang="en"):
+        self.assertEqual(call(ledger.cmd_status, ledger=self.path, video=self.VID, value=value, status_lang=lang)[0], 0)
+        return all_rows(self.path)[0]["cells"][7]
+
+    def setUp(self):
+        super().setUp()
+        call(ledger.cmd_add, **add_kwargs(self.path, self.VID))
+
+    def test_default_is_english(self):
+        self.assertEqual(self.status("watched"), "Watched")
+        self.assertEqual(self.status("applied"), "Watched (applied)")
+
+    def test_vi_writes_only_vietnamese_values(self):
+        self.assertEqual(self.status("watched", "vi"), "Đã xem")
+        self.assertEqual(self.status("applied", "vi"), "Đã xem (đã áp dụng)")
+        self.assertEqual(self.status("watched", "vi"), "Đã xem (đã áp dụng)")  # no fourth value
+
+    def test_legacy_other_language_value_is_understood_not_duplicated(self):
+        call(ledger.cmd_status, ledger=self.path, video=self.VID, value="watched")  # writes Watched
+        self.assertEqual(self.status("watched", "vi"), "Đã xem")  # same meaning, relabelled
+        self.assertEqual(self.status("applied", "vi"), "Đã xem (đã áp dụng)")
+
+    def test_cli_flag_and_env_var_select_the_language(self):
+        led = ["--ledger", str(self.path)]
+        self.assertEqual(run(*led, "status", self.VID, "watched", "--status-lang", "vi")[0], 0)
+        self.assertEqual(all_rows(self.path)[0]["cells"][7], "Đã xem")
+        p = subprocess.run([sys.executable, str(SCRIPT), *led, "status", self.VID, "applied"],
+                           capture_output=True, text=True, encoding="utf-8",
+                           env={**os.environ, "LEDGER_STATUS_LANG": "vi"})
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertEqual(all_rows(self.path)[0]["cells"][7], "Đã xem (đã áp dụng)")
+        self.assertNotEqual(run(*led, "status", self.VID, "watched", "--status-lang", "fr")[0], 0)
+
+
+class VerdictConfig(TempLedger):
+    VI = ("Đáng xem trọn vẹn", "Xem lướt", "Bỏ qua, tóm tắt là đủ")
+
+    def cfg(self):
+        return ledger.config_path(self.path)
+
+    def set_vi(self):
+        w, k, sk = self.VI
+        return call(ledger.cmd_config, ledger=self.path, worth=w, skim=k, skip=sk)
+
+    def add(self, vid, verdict, score):
+        return call(ledger.cmd_add, **add_kwargs(self.path, vid, verdict=verdict, score=score))
+
+    def verdicts(self):
+        return [r["cells"][5] for r in all_rows(self.path)]
+
+    def test_english_ledger_needs_no_config_file(self):
+        self.assertEqual(self.add("dQw4w9WgXcQ", "Skim it", "5/10")[0], 0)
+        self.assertEqual(self.verdicts(), ["Skim it"])
+        self.assertEqual([p.name for p in self.path.parent.iterdir()], [self.path.name])
+
+    def test_config_is_written_beside_the_ledger_and_add_uses_it(self):
+        self.assertEqual(self.set_vi()[0], 0)
+        self.assertEqual(self.cfg().parent, self.path.parent)
+        self.assertEqual(self.add("dQw4w9WgXcQ", "Skim it", "5/10")[0], 0)  # English name in
+        self.assertEqual(self.add("aaaaaaaaaaa", self.VI[0], "8/10")[0], 0)  # own label in
+        self.assertEqual(self.verdicts(), ["Xem lướt", "Đáng xem trọn vẹn"])  # label out
+
+    def test_score_band_still_applies_through_a_label(self):
+        self.set_vi()
+        self.assertEqual(self.add("dQw4w9WgXcQ", self.VI[0], "3/10")[0], 2)
+        self.assertEqual(self.add("dQw4w9WgXcQ", "Not a verdict", "5/10")[0], 2)
+        self.assertEqual(self.verdicts(), [])
+
+    def test_ledger_with_foreign_verdicts_and_no_config_is_refused(self):
+        self.path.write_text(ledger.HEADER + GOOD_ROW.replace("Skim it", "Xem lướt"), encoding="utf-8")
+        code, _ = self.add("aaaaaaaaaaa", "Skim it", "5/10")
+        self.assertEqual(code, 2)
+        self.assertEqual(len(all_rows(self.path)), 1)
+        self.assertEqual(call(ledger.cmd_config, ledger=self.path, worth=None, skim=None, skip=None)[0], 2)
+        self.assertFalse(self.cfg().exists())
+
+    def test_config_without_flags_shows_and_creates_nothing_new_once_set(self):
+        self.set_vi()
+        before = self.cfg().read_text(encoding="utf-8")
+        code, out = call(ledger.cmd_config, ledger=self.path, worth=None, skim=None, skip=None)
+        self.assertEqual(code, 0)
+        self.assertIn("Skim it -> Xem lướt", out)
+        self.assertEqual(self.cfg().read_text(encoding="utf-8"), before)
+
+    def test_update_one_label_keeps_the_others(self):
+        self.set_vi()
+        call(ledger.cmd_config, ledger=self.path, worth=None, skim="Lướt nhanh", skip=None)
+        self.add("dQw4w9WgXcQ", "Skim it", "5/10")
+        self.assertEqual(self.verdicts(), ["Lướt nhanh"])
+        self.assertIn("Đáng xem trọn vẹn", self.cfg().read_text(encoding="utf-8"))
+
+    def test_bad_labels_and_bad_config_are_rejected(self):
+        for bad in (dict(worth="a|b"), dict(worth="Skim it"), dict(worth="x", skim="x")):
+            kw = dict(worth=None, skim=None, skip=None)
+            kw.update(bad)
+            self.assertEqual(call(ledger.cmd_config, ledger=self.path, **kw)[0], 2, bad)
+        self.assertFalse(self.cfg().exists())
+        self.cfg().write_text("not json", encoding="utf-8")
+        self.assertEqual(self.add("dQw4w9WgXcQ", "Skim it", "5/10")[0], 2)
+
+    def test_cli_config_then_add(self):
+        led = ["--ledger", str(self.path)]
+        self.assertEqual(run(*led, "config", "--worth", "W", "--skim", "K", "--skip", "S")[0], 0)
+        code, out, _ = run("add", "--ledger", str(self.path), "--title", "T", "--link", "https://youtu.be/dQw4w9WgXcQ",
+                           "--channel", "C", "--length", "3:33", "--verdict", "Skim it", "--score", "5/10", "--reason", "R")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.verdicts(), ["K"])
 
 
 if __name__ == "__main__":

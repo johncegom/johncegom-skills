@@ -5,6 +5,14 @@ import type { Dance, Limit, Reading } from '../types'
 
 const reading = atom({ plugin: 'usage-band', key: 'reading' } as const, null)
 const dance = atom({ plugin: 'usage-band', key: 'dance' } as const, { stage: 'off', tick: 0 })
+// What the person has typed in the time zone picker's search box.
+const zoneQuery = atom({ plugin: 'usage-band', key: 'zoneQuery' } as const, '')
+
+const ZONE_COMMAND = 'usage-band-zone'
+const ZONE_PANE = 'zone'
+// A plugin's setting is `<plugin>.<field>` to `$.config.set`.
+const ZONE_SETTING = 'usage-band.utcOffset'
+const ZONE_ROWS_MAX = 12
 
 const CELLS = 10
 const FULL_COLUMNS = 98
@@ -153,6 +161,73 @@ const clockFor = (iso: string | undefined, zone?: (at: Date) => string) => {
   return zone === undefined ? `${pad(at.getHours())}:${pad(at.getMinutes())}` : zone(at)
 }
 
+// Every time zone the runtime knows, each with the words a person might search it by: its
+// name, its everyday name ("Pacific Standard Time") and its offset ("GMT+07:00"). Built once
+// per load: about 450 zones take a few milliseconds.
+type Zone = { name: string; long: string; haystack: string }
+let knownZones: Zone[] | undefined
+
+const zoneWord = (name: string, style: 'long' | 'longOffset') => {
+  try {
+    const parts = new Intl.DateTimeFormat('en', { timeZone: name, timeZoneName: style }).formatToParts(new Date())
+    return parts.find(part => part.type === 'timeZoneName')?.value ?? ''
+  } catch {
+    return ''
+  }
+}
+
+const allZones = (): Zone[] => {
+  if (knownZones === undefined) {
+    const names = (Intl as unknown as { supportedValuesOf?: (key: string) => string[] }).supportedValuesOf?.('timeZone') ?? []
+    knownZones = names.map(name => {
+      const long = zoneWord(name, 'long')
+      const text = `${name} ${long} ${zoneWord(name, 'longOffset')}`
+      return { name, long, haystack: text.toLowerCase() }
+    })
+  }
+
+  return knownZones
+}
+
+// Every word typed must appear somewhere in a zone's words, in any order, and an underscore or
+// slash reads as a space ("chi ho" finds Asia/Ho_Chi_Minh). A search ending in a slash ("Asia/")
+// lists only that region. A zone whose city starts with the first word comes first.
+const searchZones = (text: string): Zone[] => {
+  const raw = text.trim().toLowerCase()
+  const words = raw.replace(/[_/]/g, ' ').split(/\s+/).filter(Boolean)
+  const [first] = words
+  if (first === undefined) return []
+  const isRegion = raw.endsWith('/')
+  const city = (zone: Zone) => (zone.name.split('/').pop() ?? '').toLowerCase().replace(/_/g, ' ')
+
+  return allZones()
+    .filter(zone => (!isRegion || zone.name.toLowerCase().startsWith(raw)) && words.every(word => zone.haystack.includes(word)))
+    .sort((a, b) => Number(city(b).startsWith(first)) - Number(city(a).startsWith(first)))
+}
+
+const regionsOf = () => {
+  const names = allZones().filter(zone => zone.name.includes('/')).map(zone => zone.name.split('/')[0])
+
+  return names.filter((name, i) => names.indexOf(name) === i)
+}
+
+// Writes the setting as if the person had typed it in /config, then closes the picker. A change
+// the engine refuses (an organization's policy, say) keeps the picker open and says why.
+const chooseZone = async ($: any, value: string) => {
+  let refusal: string | undefined
+  try {
+    refusal = (await $.config.set({ key: ZONE_SETTING, value })).deny
+  } catch (error) {
+    refusal = error instanceof Error ? error.message : 'the setting could not be written'
+  }
+  if (refusal !== undefined) {
+    $.ui.toast(`Could not change the time zone: ${refusal}`)
+    return
+  }
+  $.ui.toast(value === '' ? 'Reset times now use the local time of this machine.' : `Reset times now show in ${value}.`)
+  await $.ui.close({ id: ZONE_PANE })
+}
+
 const labelFor = (kind: string) =>
   kind === 'five_hour' ? '5h' : kind === 'seven_day' ? '7d' : kind === 'spend_limit' ? 'Spend' : kind.replace(/_/g, ' ')
 
@@ -184,6 +259,10 @@ export const register: Register = (on, options) => {
     await update($, reading, () => toReading(usage))
     // Also runs again after a hot reload, which drops the timers but keeps the state.
     await startRest($, mode === 'always' && isLive)
+    // The picker is a convenience: if the engine refuses the command, /config still works.
+    await $.command
+      .register({ name: ZONE_COMMAND, description: 'Search every time zone and pick the one the band shows reset times in' })
+      .catch(() => undefined)
 
     return next(e)
   })
@@ -303,6 +382,70 @@ export const register: Register = (on, options) => {
       <Box>
         {parts.flatMap((part, i) => (i === 0 ? [part] : [sep, part]))}
       </Box>,
+    )
+  })
+
+  // `/usage-band-zone tokyo` opens the picker with "tokyo" already in the search box.
+  on('command.run', { command: ZONE_COMMAND }, async ($, e) => {
+    await update($, zoneQuery, () => e.args.trim())
+    const { isPlaced } = await $.ui.open({ id: ZONE_PANE, title: 'Time zone', focus: true, closeOnEscape: true })
+
+    return {
+      text: isPlaced
+        ? 'Time zone picker opened: type to search, Enter picks the first match.'
+        : 'The picker needs a screen that can draw it. Set the time zone in /config instead.',
+    }
+  }).catch(($, e, next) =>
+    next.called ? next(e) : { text: 'Could not open the time zone picker. Set the time zone in /config instead.' },
+  )
+
+  on('ui.render', { component: 'Pane', requestId: ZONE_PANE }, async ($, e) => {
+    const { Box, Text, Button, Input } = $.ui.resolve(e)
+    const query = await read($, zoneQuery)
+    const matches = searchZones(query)
+    const room = Math.max(3, Math.min(ZONE_ROWS_MAX, (e.viewport?.rows ?? 24) - 10))
+    const current = String(config?.utcOffset ?? '').trim()
+    const now = new Date()
+
+    return (
+      <Box flexDirection="column">
+        <Text>{`Now: ${current === '' ? 'machine local time' : current}`}</Text>
+        <Input
+          key="search"
+          label="Search "
+          placeholder="a city, region or name: tokyo, new york, pacific"
+          value={query}
+          autoFocus
+          submitLabel="pick first"
+          onInput={text => update($, zoneQuery, () => text)}
+          onSubmit={text => {
+            const first = searchZones(text)[0]
+            if (first !== undefined) void chooseZone($, first.name)
+          }}
+        />
+        {query.trim() === '' && (
+          <Box flexDirection="column">
+            <Text dimColor>Type a city, region or name, or start from a region:</Text>
+            <Box flexWrap="wrap">
+              {regionsOf().map(region => (
+                <Button key={`region-${region}`} onPress={() => update($, zoneQuery, () => `${region}/`)}>
+                  {region}
+                </Button>
+              ))}
+            </Box>
+          </Box>
+        )}
+        {query.trim() !== '' && matches.length === 0 && <Text dimColor>{`No time zone matches "${query.trim()}".`}</Text>}
+        {matches.slice(0, room).map(zone => (
+          <Button key={zone.name} plain onPress={() => chooseZone($, zone.name)}>
+            {zone.name} <Text dimColor>{`${zoneClock(zone.name)?.(now) ?? ''}  ${zone.long}`}</Text>
+          </Button>
+        ))}
+        {matches.length > room && <Text dimColor>{`${matches.length - room} more: keep typing to narrow it down.`}</Text>}
+        <Button key="local" plain onPress={() => chooseZone($, '')}>
+          Use the local time of this machine
+        </Button>
+      </Box>
     )
   })
 }

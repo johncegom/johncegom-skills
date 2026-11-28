@@ -15,7 +15,7 @@
     "utcOffset": {
       "type": "string",
       "title": "Time zone or UTC offset (default: local time of this machine)",
-      "description": "Show reset times in this time zone. Use a name such as America/New_York or Asia/Ho_Chi_Minh to follow daylight saving, or a number of hours from UTC such as 7, which never changes. Use it when the clock of this machine is set to UTC (a VPS) but you are elsewhere. Leave empty for the local time of this machine.",
+      "description": "Show reset times in this time zone. Use a name such as America/New_York or Asia/Ho_Chi_Minh to follow daylight saving, or a number of hours from UTC such as 7, which never changes. Use it when the clock of this machine is set to UTC (a VPS) but you are elsewhere. Not sure of the name? Run /usage-band-zone to search every time zone and pick one. Leave empty for the local time of this machine.",
       "default": ""
     },
     "ascii": {

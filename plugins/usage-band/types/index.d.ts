@@ -18,6 +18,6 @@ export type Dance = { stage: 'off' | 'work' | 'cheer' | 'doze' | 'sleep'; tick: 
 
 declare module 'claude-code' {
   interface PluginState {
-    'usage-band': { reading: Reading | null; dance: Dance }
+    'usage-band': { reading: Reading | null; dance: Dance; zoneQuery: string }
   }
 }

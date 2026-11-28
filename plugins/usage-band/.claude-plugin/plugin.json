@@ -15,7 +15,7 @@
     "utcOffset": {
       "type": "string",
       "title": "Time zone for reset times (default: local)",
-      "description": "Pick the time zone the band shows reset times in. local uses the clock of this machine. Any other choice is a time zone name that follows daylight saving; the Etc/GMT zones are fixed offsets, written with the sign flipped (Etc/GMT-7 is UTC+7). Use it when the clock of this machine is set to UTC (a VPS) but you are elsewhere. Not sure of the name? Run /usage-band-zone to search every time zone and pick one.",
+      "description": "Pick the time zone the band shows reset times in. local uses the clock of this machine. Any other choice is a time zone name that follows daylight saving; the Etc/GMT zones are fixed offsets, written with the sign flipped (Etc/GMT-7 is UTC+7). Use it when the clock of this machine is set to UTC (a VPS) but you are elsewhere.",
       "default": "local",
       "options": [
         "local",

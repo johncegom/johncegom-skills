@@ -53,7 +53,6 @@ Three options in the plugin's settings:
 
 - **Dancer**: `always` (default), `working` (only while Claude works) or `off`.
 - **Time zone for reset times**: a pick-list in `/config`. `local` (the default) is this machine's clock, which is wrong on a server set to UTC while you are elsewhere. Pick `UTC` or any of the 445 zones, from `Africa/Abidjan` to `Pacific/Wallis`. A zone name follows daylight saving. The `Etc/GMT` zones are fixed offsets with the sign flipped, as tzdata writes them: `Etc/GMT-7` is UTC+7. The list holds only the main name of each zone; the old alias names (`Asia/Saigon`, `US/Pacific`) are left out. A value saved by an earlier version, such as `7`, is not in the list, so it counts as unset: pick again.
-  Not sure of the name? Run `/usage-band-zone` (or `/usage-band-zone tokyo`). It opens a pane where you type to search every zone by city, region, everyday name (`pacific`) or offset (`+07:00`), with the time it is there now. Press a result, or Enter for the first one, and it sets this option. With nothing typed it offers regions to start from.
 - **ASCII dancer**: draws it with `~ * o > <` instead of `♪ ♫ • °`. Turn it on if the band looks misaligned; some East Asian terminals draw those symbols double width.
 
 It adapts to what it has and how wide the terminal is:

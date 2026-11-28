@@ -65,6 +65,10 @@ class TimeZoneListTests(unittest.TestCase):
     def test_the_help_text_says_what_local_means(self):
         self.assertIn("local", field()["description"])
 
+    def test_the_help_text_names_no_command(self):
+        # The mod has no slash command; the list in /config is the whole way to choose a zone.
+        self.assertNotIn("/usage-band-zone", field()["description"])
+
 
 if __name__ == "__main__":
     unittest.main()

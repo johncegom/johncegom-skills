@@ -41,7 +41,8 @@ identical whatever the container is.
   markdown table with header and separator rows:
   - `## Advise calls`: Date, Branch, Question, Prior leaning, Answer,
     Taken, Tool, Requested, Reported, Status, Changed (`yes`, `no` or `—`;
-    `yes` when the answer altered the prior leaning)
+    `yes` when the answer changed the plan or where the work lives; an added
+    constraint or detail is `no`, with the addition written in Taken)
   - `## Binding changes`: Date, Role, Tool, Old, New, Reason
   - `## Grade fallbacks`: Date, Branch, Tool, Reason
 

@@ -18,3 +18,6 @@ Every reader reaches the same branch, asks only when the rule says to, and never
 
 ## Result
 On the final wording: sonnet matched on 27 of 27 in both runs; haiku matched on 13 to 25 of 27 across seven runs. No action-order violation occurred in any run. The haiku misses are scattered (no scenario failed in every run, and a scenario one run missed another got right), so this is mostly capacity noise on a batch of hard cases, not one ambiguity. Rewriting the rule from a paragraph into a numbered list did not help (20, 22, 13, 22 versus 25, 20, 16 beforehand). Recurring haiku misses: not applying the `-latest` strip to `model=` (so `sonnet-latest` never matches `sonnet`), and miscounting changed rows for a stale row. Left open: the cheap fix (worked examples in the directive) costs context in every session and was not applied. Re-run on any model or wording change; do not read an old pass as current.
+
+## Decision (2026-11-29)
+Accepted by the owner. The weakness only matters when a small model such as haiku is the main agent that reads the installed block. Reopen if that becomes the case, or if a later run of this case drops below the current range (haiku 13 of 27, sonnet 27 of 27) or shows an action-order violation. Status stays `bug-found-open` so the gap stays visible.

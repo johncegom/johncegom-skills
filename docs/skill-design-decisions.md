@@ -2,6 +2,8 @@
 
 A running log of judgment calls made while authoring skills, mods and repo tooling in this repo — what was decided, why, and what was rejected.
 
+An **Open.** line older than 3 months is resolved or deleted the next time an entry is added to this file.
+
 ## 2026-09-16 — `learn-technology-by-building`: sharpen the existing learner-profile mechanism instead of adding a second "Dream" section
 
 **Decided.** Cross-session learner-pattern capture stays inside the structures that already exist: a "Recurring flags" paragraph appended to the trap-check section (log to `references/learning-profile.md` only on a *second* occurrence — same trap twice, a logged decision failing recall twice, the same copy→disturb→transfer step rebuilt twice, or recall failures clustering by concept type), one line in "Maintain continuity" separating the ledger (project state, every meaningful progress) from `learning-profile.md` (learner patterns, second flagged occurrence), and a tightened "Mentor interpretation" section in `references/learning-profile.template.md` that updates only once something repeats. No new `## Dream` section, and no edit to the shared `execute-advise-grade-dream.md` reference doc.

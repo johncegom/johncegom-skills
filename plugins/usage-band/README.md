@@ -2,7 +2,7 @@
 
 A one-line band above the Claude Code prompt that shows how much context, 5-hour limit and weekly limit you have used, plus what the session has cost. A small dancer at the end of the band dances while Claude works, then hums, dozes and falls asleep.
 
-![version](https://img.shields.io/badge/version-0.3.0-blue) ![license](https://img.shields.io/badge/license-MIT-lightgrey)
+![version](https://img.shields.io/badge/version-0.4.0-blue) ![license](https://img.shields.io/badge/license-MIT-lightgrey)
 
 ```text
  Context ▰▰▰▰▰▰▱▱▱▱ 62%  124k/200k  │  5h ▰▰▱▱▱▱▱▱▱▱ 23%  resets 15:40  │  7d ▰▱▱▱▱▱▱▱▱▱ 9%  │  ฿1.42
@@ -52,7 +52,7 @@ While working it takes the colour of the fullest meter; at rest it is dim, so it
 Three options in the plugin's settings:
 
 - **Dancer**: `always` (default), `working` (only while Claude works) or `off`.
-- **UTC offset**: reset times in a fixed offset such as `7` for UTC+7, for a server whose clock is UTC. Empty (default) uses the machine's local time.
+- **Time zone for reset times**: a pick-list in `/config`. `local` (the default) is this machine's clock, which is wrong on a server set to UTC while you are elsewhere. Pick `UTC` or any of the 445 zones, from `Africa/Abidjan` to `Pacific/Wallis`. A zone name follows daylight saving. The `Etc/GMT` zones are fixed offsets with the sign flipped, as tzdata writes them: `Etc/GMT-7` is UTC+7. The list holds only the main name of each zone; the old alias names (`Asia/Saigon`, `US/Pacific`) are left out. A value saved by an earlier version, such as `7`, is not in the list, so it counts as unset: pick again.
 - **ASCII dancer**: draws it with `~ * o > <` instead of `♪ ♫ • °`. Turn it on if the band looks misaligned; some East Asian terminals draw those symbols double width.
 
 It adapts to what it has and how wide the terminal is:

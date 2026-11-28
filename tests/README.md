@@ -40,7 +40,7 @@ needs `git` and Python 3 only.
 
 Mods are different: their executable `*.test.ts` tests live inside the mod's own plugin folder
 (`plugins/<mod-name>/tests/`), because `claude plugin test` loads the plugin from the folder it is
-given. This directory stays skill-only.
+given. This directory stays for skills, with one exception: `tests/usage-band/test_manifest.py` checks the time zone pick-list in that mod's `plugin.json`, because a mod's own tests cannot read it (the test runtime loads code files only).
 
 ## Case file format
 

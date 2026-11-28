@@ -43,6 +43,30 @@ scope mid-task — log unrelated findings separately.
 ### Proportionality
 Don't add abstraction, defensive code, or process ceremony beyond what a
 real, currently-reachable need justifies. "Just in case" isn't a reason.
+
+### Process health
+Every <N> completed tasks (default 5; Tier 1: every <N> merges, or about
+monthly when there are none), check that the logs and the gate are still
+used, then overwrite this block (never append). First review after task <N>.
+- Run: `python3 scripts/process_health.py . <N>` (`python` on Windows). Tier 1
+  has no TASK.md files, so add a start date: `python3 scripts/process_health.py . <N> "<date>"`,
+  where the date is the last line of `git log --merges -n <N> --format=%cI`
+  (use `30 days ago` if that prints nothing). At Tier 1 read only
+  `decision_entries` and ignore the bug and gate outputs; `gate_signals=NA`
+  means there is no gate to check.
+- Flags are questions to the owner, never a reason to delete a log or the
+  gate. Bug log: flag when `bug_complete=0` and `fix_commits>0`. Gate: flag
+  when `gate_signals` is 2 or more (a plan committed with, or after, the
+  work); if `git log --merges -n 1 --oneline` prints nothing the project
+  squash-merges, so say the signal may only reflect that. A decision or retro
+  count of 0: report it and ask one question, not a flag.
+  `NOT_ENOUGH_HISTORY`: flag nothing and record only `tasks=<found>` and
+  "first review after task <N>".
+- Last reviewed: <date> · window: last <N> tasks (Tier 1: last <N> merges, or 30 days)
+  - Decision log: <count> new entries
+  - Retro log: <count> new entries (only if installed)
+  - Bug log: <complete> complete / <fix commits> fix commits  <flagged | ok>
+  - Task gate: <signals> of <N> plans written with or after the work  <flagged | ok>
 ```
 
 ---

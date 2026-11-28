@@ -230,3 +230,15 @@ they never fire. Before narrowing or widening a trigger, count the
 `SKIPPED` rows per Tool — a low firing rate caused by missing bindings is a
 binding problem, fixed by re-running the skill from that harness. Read the
 decision-change rate per Tool, not in aggregate.
+
+## Recurring mistakes
+
+A line goes here only on a second occurrence. Log a first occurrence in
+`docs/mistake-watchlist.md`, and promote it here when a second one matches.
+When you edit this section, delete any line whose last-seen date is more than
+3 months old.
+
+- **"Merged" is checked, not told.** Before `claude plugin update` or calling a
+  change shipped, run `gh pr view <n> --json state,mergedAt` and require
+  `"state": "MERGED"`, even when the user says it merged; then `git fetch origin`.
+  (PR #113 and #114; last-seen 2026-11-28.)
